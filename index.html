@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Challenge Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Abril+Fatface&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Mono', monospace;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b4e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        body::before {
+            content: '';
+            position: fixed;
+            width: 200%;
+            height: 200%;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(255, 107, 107, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(78, 205, 196, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 193, 7, 0.08) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(5deg); }
+            66% { transform: translate(-20px, 20px) rotate(-5deg); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 4rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ff6b6b, #4ecdc4, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #4ecdc4;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        /* Timer display */
+        .timer-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 107, 107, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 40px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .timer-label {
+            font-size: 1rem;
+            color: #4ecdc4;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .timer-display {
+            font-size: 5rem;
+            font-weight: 700;
+            color: #ff6b6b;
+            font-family: 'Space Mono', monospace;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .timer-display.warning {
+            color: #ffd93d;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .timer-display.danger {
+            color: #ff6b6b;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Round info */
+        .round-info {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeIn 0.6s ease-out 0.3s both;
+        }
+
+        .round-number {
+            font-size: 2rem;
+            color: #ffd93d;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        /* Word cards container */
+        .words-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .word-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(78, 205, 196, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out both;
+            animation-delay: calc(var(--card-index) * 0.1s);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .word-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 107, 107, 0.6);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.2);
+        }
+
+        .word-number {
+            font-size: 0.9rem;
+            color: #4ecdc4;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .word-vocab {
+            font-size: 1.8rem;
+            color: #ffd93d;
+            font-weight: 700;
+            margin-bottom: 15px;
+            font-family: 'Abril Fatface', cursive;
+        }
+
+        .word-sentence {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.9);
+            font-style: italic;
+        }
+
+        .word-sentence .highlight {
+            color: #ff6b6b;
+            font-weight: 700;
+            font-style: normal;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeIn 0.6s ease-out 0.5s both;
+        }
+
+        button {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 18px 40px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #4ecdc4, #44a);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #ffd93d, #ff6b6b);
+            color: #0a0e27;
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 217, 61, 0.4);
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Start screen */
+        .start-screen {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .start-screen h2 {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 3rem;
+            margin-bottom: 30px;
+            color: #4ecdc4;
+        }
+
+        .start-screen p {
+            font-size: 1.3rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .start-screen ul {
+            list-style: none;
+            margin: 30px auto;
+            max-width: 600px;
+            text-align: left;
+        }
+
+        .start-screen li {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            padding-left: 30px;
+            position: relative;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .start-screen li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: #ff6b6b;
+            font-weight: 700;
+        }
+
+        /* Game complete */
+        .complete-screen {
+            text-align: center;
+            padding: 60px 20px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .complete-screen h2 {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 4rem;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #4ecdc4, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .complete-screen p {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 40px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .timer-display {
+                font-size: 3.5rem;
+            }
+
+            .words-container {
+                grid-template-columns: 1fr;
+            }
+
+            button {
+                font-size: 1rem;
+                padding: 15px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>VOCABULARY CHALLENGE</h1>
+            <div class="subtitle">Macbeth Edition</div>
+        </header>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="start-screen">
+            <h2>Ready to Begin?</h2>
+            <p>Test your vocabulary knowledge in 4 exciting rounds!</p>
+            <ul>
+                <li>Each round shows 5 words used in example sentences</li>
+                <li>You have 300 seconds (5 minutes) to identify the part of speech and definition</li>
+                <li>Write your answers on your team sheet</li>
+                <li>Glue your answers to the A2 poster after each round</li>
+            </ul>
+            <div class="controls">
+                <button class="btn-start" onclick="startGame()">Start Round 1</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="hidden">
+            <div class="round-info">
+                <div class="round-number" id="roundNumber">Round 1 of 4</div>
+            </div>
+
+            <div class="timer-container">
+                <div class="timer-label">Time Remaining</div>
+                <div class="timer-display" id="timerDisplay">5:00</div>
+            </div>
+
+            <div class="words-container" id="wordsContainer">
+                <!-- Words will be inserted here -->
+            </div>
+
+            <div class="controls">
+                <button class="btn-next" onclick="nextRound()" id="nextBtn">Next Round</button>
+                <button class="btn-reset" onclick="resetGame()">Reset Game</button>
+            </div>
+        </div>
+
+        <!-- Complete Screen -->
+        <div id="completeScreen" class="hidden complete-screen">
+            <h2>🎉 Game Complete! 🎉</h2>
+            <p>All 4 rounds finished. Time to grade and tally points!</p>
+            <div class="controls">
+                <button class="btn-start" onclick="resetGame()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game data - 20 words split into 4 rounds of 5 words each
+        const gameData = [
+            // Round 1
+            [
+                { word: "lithe", sentence: "The <span class='highlight'>lithe</span> gymnast could do the splits easily." },
+                { word: "inaudible", sentence: "I put my mobile phone on 'silent'; the ring tone is <span class='highlight'>inaudible</span>." },
+                { word: "rigor", sentence: "Noura disliked the <span class='highlight'>rigor</span> of camping in the desert with her family." },
+                { word: "veto", sentence: "My parents <span class='highlight'>vetoed</span> my choice to study in Japan. They said it was too far from Saudi Arabia." },
+                { word: "arbitrary", sentence: "I was so hungry that I made an <span class='highlight'>arbitrary</span> choice from the restaurant menu and immediately ordered my meal." }
+            ],
+            // Round 2
+            [
+                { word: "beseech", sentence: "The dog's sad eyes <span class='highlight'>beseeched</span> me for food." },
+                { word: "effrontery", sentence: "I was upset by my cousin's <span class='highlight'>effrontery</span> when she walked behind the airline counter in the airport." },
+                { word: "opulence", sentence: "The <span class='highlight'>opulence</span> of their home is easily seen in its lovely furniture, carpets, and chandeliers." },
+                { word: "somnolent", sentence: "After six hours in the airplane, I became <span class='highlight'>somnolent</span>." },
+                { word: "affectation", sentence: "Belinda flicked her hands in the air, showing off her expensive rings with <span class='highlight'>affectation</span>." }
+            ],
+            // Round 3
+            [
+                { word: "deign", sentence: "Nor would we <span class='highlight'>deign</span> him burial of his men." },
+                { word: "dismal", sentence: "The Thane of Cawdor began a <span class='highlight'>dismal</span> conflict." },
+                { word: "plight", sentence: "As seemeth by his <span class='highlight'>plight</span>." },
+                { word: "forbid", sentence: "He shall live a man <span class='highlight'>forbid</span>." },
+                { word: "rapt", sentence: "That he seems <span class='highlight'>rapt</span> withal. To me you speak not." }
+            ],
+            // Round 4
+            [
+                { word: "corporal", sentence: "Into the air, and what seemed <span class='highlight'>corporal</span> melted." },
+                { word: "interim", sentence: "The <span class='highlight'>interim</span> having weighed it, let us speak." },
+                { word: "repentance", sentence: "A deep <span class='highlight'>repentance</span>. Nothing in his life." },
+                { word: "peerless", sentence: "It is a <span class='highlight'>peerless</span> kinsman." },
+                { word: "chastise", sentence: "And <span class='highlight'>chastise</span>, with the valour of my tongue." }
+            ]
+        ];
+
+        let currentRound = 0;
+        let timerInterval;
+        let timeRemaining = 300;
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            currentRound = 0;
+            loadRound();
+            startTimer();
+        }
+
+        function loadRound() {
+            const roundData = gameData[currentRound];
+            const wordsContainer = document.getElementById('wordsContainer');
+            const roundNumber = document.getElementById('roundNumber');
+            
+            roundNumber.textContent = `Round ${currentRound + 1} of 4`;
+            wordsContainer.innerHTML = '';
+
+            roundData.forEach((wordData, index) => {
+                const card = document.createElement('div');
+                card.className = 'word-card';
+                card.style.setProperty('--card-index', index);
+                
+                const wordNum = currentRound * 5 + index + 1;
+                
+                card.innerHTML = `
+                    <div class="word-number">Word ${wordNum}</div>
+                    <div class="word-vocab">${wordData.word}</div>
+                    <div class="word-sentence">${wordData.sentence}</div>
+                `;
+                
+                wordsContainer.appendChild(card);
+            });
+        }
+
+        function startTimer() {
+            timeRemaining = 300;
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    playSound();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            const timerElement = document.getElementById('timerDisplay');
+            timerElement.textContent = display;
+            
+            // Change color based on time remaining
+            timerElement.classList.remove('warning', 'danger');
+            if (timeRemaining <= 30) {
+                timerElement.classList.add('danger');
+            } else if (timeRemaining <= 60) {
+                timerElement.classList.add('warning');
+            }
+        }
+
+        function playSound() {
+            // Simple beep using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function nextRound() {
+            clearInterval(timerInterval);
+            currentRound++;
+            
+            if (currentRound >= 4) {
+                showCompleteScreen();
+            } else {
+                loadRound();
+                startTimer();
+            }
+        }
+
+        function showCompleteScreen() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('completeScreen').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            currentRound = 0;
+            timeRemaining = 300;
+            
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('completeScreen').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
